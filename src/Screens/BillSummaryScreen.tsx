@@ -1,25 +1,7 @@
 import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Alert,
-} from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRoute, useNavigation } from '@react-navigation/native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import client from '../../api/client';
-
-/* ================= HELPERS ================= */
-
-const getTodayDate = () => new Date().toISOString().split('T')[0];
-
-const getCurrentTime = () =>
-  new Date().toTimeString().split(' ')[0].slice(0, 5); // HH:mm
-
-/* ================= SCREEN ================= */
 
 const BillSummaryScreen = () => {
   const navigation = useNavigation<any>();
@@ -27,62 +9,17 @@ const BillSummaryScreen = () => {
 
   const {
     services = [],
-    serviceIds = [],
     subtotal = 0,
     discount = 0,
     totalPayable = 0,
     couponCode = '',
     barberName = '',
+    bookingDate = '',
+    bookingTime = '',
     customerName = '',
     customerPhone = '',
     notes = '',
   } = route.params || {};
-
-  /* ================= SUBMIT ================= */
-
-  const sendAppointmentToServer = async () => {
-    try {
-      const token = await AsyncStorage.getItem('token');
-
-      if (!token) {
-        Alert.alert('Session expired', 'Please login again');
-        return;
-      }
-
-      if (!Array.isArray(serviceIds) || serviceIds.length === 0) {
-        Alert.alert('Booking error', 'No services selected');
-        return;
-      }
-
-      const payload = {
-        customer_name: customerName,
-        customer_phone: customerPhone,
-        appointment_date: getTodayDate(),
-        appointment_time: getCurrentTime(),
-        services: serviceIds.map(Number),
-        notes: notes || null,
-        coupon_code: couponCode || null,
-      };
-
-      console.log('FINAL BOOKING PAYLOAD →', payload);
-
-      await client.post('employee/appointments/', payload);
-
-      Alert.alert('Booking Confirmed', 'Appointment created successfully');
-      navigation.popToTop();
-    } catch (e: any) {
-      console.log('FINAL BOOKING ERROR →', e?.response?.data || e.message);
-
-      Alert.alert(
-        'Booking failed',
-        e?.response?.data?.detail ||
-          e?.response?.data?.message ||
-          'Unable to complete booking'
-      );
-    }
-  };
-
-  /* ================= UI ================= */
 
   return (
     <SafeAreaView style={styles.container}>
@@ -92,11 +29,9 @@ const BillSummaryScreen = () => {
         <Text style={styles.text}>Customer: {customerName}</Text>
         <Text style={styles.text}>Phone: {customerPhone}</Text>
         <Text style={styles.text}>Stylist: {barberName}</Text>
-        <Text style={styles.text}>
-          {getTodayDate()} {getCurrentTime()}
-        </Text>
+        <Text style={styles.text}>{bookingDate} {bookingTime}</Text>
 
-        {services.map((s: any) => (
+        {services.map((s:any)=>(
           <View key={s.id} style={styles.row}>
             <Text style={styles.text}>{s.name}</Text>
             <Text style={styles.text}>₹{s.price}</Text>
@@ -123,7 +58,7 @@ const BillSummaryScreen = () => {
         {notes ? <Text style={styles.text}>Notes: {notes}</Text> : null}
       </ScrollView>
 
-      <TouchableOpacity style={styles.doneBtn} onPress={sendAppointmentToServer}>
+      <TouchableOpacity style={styles.doneBtn} onPress={()=>navigation.popToTop()}>
         <Text style={styles.doneText}>DONE</Text>
       </TouchableOpacity>
     </SafeAreaView>
@@ -131,6 +66,7 @@ const BillSummaryScreen = () => {
 };
 
 export default BillSummaryScreen;
+
 
 /* ================= STYLES ================= */
 
@@ -145,6 +81,17 @@ const styles = StyleSheet.create({
     fontSize: 22,
     textAlign: 'center',
     marginBottom: 20,
+  },
+  section: {
+    backgroundColor: '#111',
+    padding: 14,
+    borderRadius: 14,
+    marginBottom: 16,
+  },
+  sectionTitle: {
+    color: '#D4AF37',
+    marginBottom: 8,
+    fontWeight: '600',
   },
   text: {
     color: '#fff',
@@ -161,12 +108,12 @@ const styles = StyleSheet.create({
     borderColor: '#333',
     paddingTop: 10,
   },
-  total: {
+  totalText: {
     color: '#fff',
     fontSize: 18,
     fontWeight: '700',
   },
-  doneBtn: {
+  doneButton: {
     backgroundColor: '#D4AF37',
     height: 56,
     borderRadius: 14,
@@ -179,4 +126,20 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#000',
   },
+
+  total: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+
+  doneBtn: {
+    backgroundColor: '#D4AF37',
+    height: 56,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 10,
+  },
+
 });

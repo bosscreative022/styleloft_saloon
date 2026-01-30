@@ -9,7 +9,11 @@
       android:roundIcon="@mipmap/logo"
       android:allowBackup="false"
       android:theme="@style/AppTheme"
+<<<<<<< HEAD
       android:usesCleartextTraffic="${usesCleartextTraffic}"
+=======
+      android:usesCleartextTraffic="true"
+>>>>>>> 8aa93d7c614a21e446cb40422842d54b04c1e9ca
       android:supportsRtl="true">
       <activity
         android:name=".MainActivity"

@@ -76,23 +76,20 @@ const ManageUsersScreen = () => {
       return;
     }
 
-    const payload = {
-      employee_code: employeeCode,
-      full_name: fullName,   // ✅ backend expects this
-      pin: pin,              // ✅ backend expects this
-      phone,
-      email,
-      role: role.toUpperCase(),
-    };
-
+    const payload = { employee_code: employeeCode, full_name: fullName, pin, phone, email, role };
 
     try {
       const res = await client.post('admin/employees/', payload);
       setUsers(prev => [res.data, ...prev]);
+      setEmployeeCode('');
+      setFullName('');
+      setPin('');
+      setPhone('');
+      setEmail('');
+      setRole('Select Role');
       closeModal();
     } catch (e: any) {
-      console.log(e?.response?.data);
-      Alert.alert('Create Failed', JSON.stringify(e?.response?.data));
+      Alert.alert('Create Failed', JSON.stringify(e?.response?.data || 'Unknown error'));
     }
   };
 

@@ -14,7 +14,11 @@ if linkage != nil
   use_frameworks! :linkage => linkage.to_sym
 end
 
+<<<<<<< HEAD
 target 'styleloft_saloon' do
+=======
+target 'StyleEase' do
+>>>>>>> 8aa93d7c614a21e446cb40422842d54b04c1e9ca
   config = use_native_modules!
 
   use_react_native!(

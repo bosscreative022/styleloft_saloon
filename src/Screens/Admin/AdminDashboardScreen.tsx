@@ -15,7 +15,6 @@ import client, { setAuthToken } from '../../../api/client';
 
 const AdminDashboardScreen = () => {
   const navigation = useNavigation<any>();
-
   const [errorMsg, setErrorMsg] = useState('');
   const [appointments, setAppointments] = useState<any[]>([]);
   const [totalUsers, setTotalUsers] = useState('--');
@@ -23,11 +22,6 @@ const AdminDashboardScreen = () => {
   const [todayBookings, setTodayBookings] = useState('--');
   const [activeCoupons, setActiveCoupons] = useState('--');
   const [refreshing, setRefreshing] = useState(false);
-
-  // 🔑 employee_code -> full_name
-  const [employeeMap, setEmployeeMap] = useState<Record<string, string>>({});
-
-  /* ---------------- DASHBOARD ---------------- */
 
   const loadDashboard = async () => {
     try {
@@ -49,38 +43,25 @@ const AdminDashboardScreen = () => {
         (sum: number, a: any) => sum + Number(a.grand_total || 0),
         0
       );
-
       setTodayRevenue(`₹${revenue}`);
       setTodayBookings(String(list.length));
     } catch (e: any) {
-      setErrorMsg(e?.response?.data?.detail || 'Unable to connect to server');
+      const msg = e?.response?.data?.detail || 'Unable to connect to server';
+      setErrorMsg(msg);
     }
   };
-
-  /* ---------------- EMPLOYEES ---------------- */
 
   const loadUsers = async () => {
     try {
       const res = await client.get('list/employees/');
-      const list = res.data?.data || [];
-
+      const list = Array.isArray(res.data) ? res.data : res.data?.data || [];
       setTotalUsers(String(list.length));
-
-      const map: Record<string, string> = {};
-      list.forEach((e: any) => {
-        if (e.employee_code && e.full_name) {
-          map[e.employee_code] = e.full_name;
-        }
-      });
-
-      setEmployeeMap(map);
     } catch {
       setTotalUsers('--');
     }
   };
 
-  /* ---------------- COUPONS ---------------- */
-
+  // FIXED: count only active coupons
   const loadCoupons = async () => {
     try {
       const res = await client.get('list/promo-codes/');
@@ -92,8 +73,6 @@ const AdminDashboardScreen = () => {
       setActiveCoupons('--');
     }
   };
-
-  /* ---------------- LOAD ALL ---------------- */
 
   const loadAll = async () => {
     await Promise.all([loadDashboard(), loadUsers(), loadCoupons()]);
@@ -155,28 +134,20 @@ const AdminDashboardScreen = () => {
           <Text style={styles.empty}>No appointments found</Text>
         )}
 
-        {appointments.map((a: any, i: number) => {
-          const servicesText = Array.isArray(a.services)
-            ? a.services
-                .map((s: any) => s.service_name_snapshot)
-                .filter(Boolean)
-                .join(', ')
-            : 'Services';
-
-          const employeeName =
-            employeeMap[a.employee_id] || a.employee_id || 'Staff';
-
-          return (
-            <Appointment
-              key={i}
-              name={a.customer_name || 'Guest'}
-              service={`${servicesText}\nStaff: ${employeeName}`}
-              time={a.appointment_time ? formatTime(a.appointment_time) : '--'}
-              status={a.status?.toUpperCase() || 'CONFIRMED'}
-              color="#D4AF37"
-            />
-          );
-        })}
+        {appointments.map((a: any, i: number) => (
+          <Appointment
+            key={i}
+            name={a.customer_name || 'Guest'}
+            service={
+              Array.isArray(a.services)
+                ? a.services.map((s: any) => s.service_name_snapshot).join(', ')
+                : 'Services'
+            }
+            time={a.appointment_time ? formatTime(a.appointment_time) : '--'}
+            status={a.status?.toUpperCase()}
+            color="#D4AF37"
+          />
+        ))}
 
         <Text style={styles.section}>Quick Actions</Text>
 
@@ -192,7 +163,7 @@ const AdminDashboardScreen = () => {
 
 export default AdminDashboardScreen;
 
-/* ---------------- COMPONENTS ---------------- */
+/* COMPONENTS */
 
 const StatCard = ({ title, value, onPress }: any) => {
   const scale = useRef(new Animated.Value(1)).current;
@@ -229,7 +200,7 @@ const Action = ({ label, icon, onPress }: any) => (
   </TouchableOpacity>
 );
 
-/* ---------------- STYLES ---------------- */
+/* STYLES */
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0B0B0B' },

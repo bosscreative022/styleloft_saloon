@@ -25,16 +25,7 @@ const ServiceCard = ({ item, selected, onPress }: Props) => {
       onPress={onPress}
       activeOpacity={0.9}
     >
-      <Image
-        source={item.image}
-        style={styles.image}
-        resizeMode="cover"
-        defaultSource={require('../../../Assets/men.jpg')}
-        onError={e => {
-          console.log('IMAGE FAILED:', item.image);
-          console.log('ERROR:', e.nativeEvent.error);
-        }}
-      />
+      <Image source={item.image} style={styles.image} />
 
       <View style={styles.overlay} />
 
@@ -63,9 +54,23 @@ const styles = StyleSheet.create({
     borderColor: '#222',
     backgroundColor: '#111',
   },
-  selected: { borderColor: '#D4AF37', borderWidth: 2 },
-  image: { width: '100%', height: '100%', position: 'absolute' },
-  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.25)' },
+
+  selected: {
+    borderColor: '#D4AF37',
+    borderWidth: 2,
+  },
+
+  image: {
+    width: '100%',
+    height: '100%',
+    position: 'absolute',
+  },
+
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+  },
+
   name: {
     position: 'absolute',
     bottom: 32,
@@ -74,6 +79,7 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: '600',
   },
+
   price: {
     position: 'absolute',
     bottom: 12,
@@ -81,6 +87,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#ccc',
   },
+
   checkCircle: {
     position: 'absolute',
     top: 12,
@@ -92,5 +99,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  check: { color: '#000', fontWeight: '700' },
+
+  check: {
+    color: '#000',
+    fontWeight: '700',
+  },
 });

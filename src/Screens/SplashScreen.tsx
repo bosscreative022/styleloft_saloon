@@ -59,7 +59,7 @@ const SplashScreen = () => {
           <Image source={logo} style={styles.logoImage} />
         </View>
 
-        <Text style={styles.title}>Styleloft</Text>
+        <Text style={styles.title}>StyleEase</Text>
         <Text style={styles.subtitle}>BOOK YOUR STYLE</Text>
       </Animated.View>
 

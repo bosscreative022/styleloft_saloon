@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  View,
   Text,
   StyleSheet,
   FlatList,
@@ -8,9 +9,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import client from '../../api/client';
-import ServiceCard from '../../src/Screens/SelectServicesScreen/ServiceCard';
-
-const BASE_URL = 'https://snappier-reapply-kieth.ngrok-free.dev/';
+import ServiceCard from '../../Src/Screens/SelectServicesScreen/ServiceCard'; // keep file in same folder
 
 const SelectServicesScreen = () => {
   const route = useRoute<any>();
@@ -24,22 +23,33 @@ const SelectServicesScreen = () => {
   useEffect(() => {
     const loadServices = async () => {
       try {
-        const res = await client.get(`employee/services/?root=${categoryKey}`);
+        console.log('CATEGORY KEY:', categoryKey);
+
+        const res = await client.get(
+          `employee/services/?root=${categoryKey}`,
+        );
+
+        console.log('RAW SERVICE RESPONSE:', res.data);
+
         let flat: any[] = [];
 
         if (Array.isArray(res.data)) {
           res.data.forEach((group: any) => {
             if (Array.isArray(group.services)) {
               group.services.forEach((srv: any) => {
-                flat.push({ ...srv, category_name: group.category_name });
+                flat.push({
+                  ...srv,
+                  category_name: group.category_name,
+                });
               });
             }
           });
         }
 
+        console.log('FLATTENED SERVICES:', flat);
         setServices(flat);
-      } catch (e) {
-        console.log('SERVICE LOAD ERROR:', e);
+      } catch (e: any) {
+        console.log('SERVICE LOAD ERROR:', e?.response || e);
         setServices([]);
       } finally {
         setLoading(false);
@@ -61,6 +71,7 @@ const SelectServicesScreen = () => {
       <Text style={styles.title}>{categoryLabel || 'Select Services'}</Text>
 
       {loading && <Text style={styles.info}>Loading services…</Text>}
+
       {!loading && services.length === 0 && (
         <Text style={styles.info}>No services found</Text>
       )}
@@ -69,30 +80,18 @@ const SelectServicesScreen = () => {
         data={services}
         numColumns={2}
         keyExtractor={item => String(item.id)}
-        renderItem={({ item }) => {
-          let imageUrl = item.image
-            ? `${BASE_URL}${item.image}`.replace('//media', '/media')
-            : null;
-
-          if (imageUrl) imageUrl = encodeURI(imageUrl);
-
-          console.log('FINAL IMAGE URL:', imageUrl);
-
-          return (
-            <ServiceCard
-              item={{
-                id: item.id,
-                name: item.name,
-                price: `₹${item.price}`,
-                image: imageUrl
-                  ? { uri: imageUrl }
-                  : require('../../Assets/men.jpg'),
-              }}
-              selected={selectedIds.includes(item.id)}
-              onPress={() => toggleSelect(item.id)}
-            />
-          );
-        }}
+        renderItem={({ item }) => (
+          <ServiceCard
+            item={{
+              id: item.id,
+              name: item.name,
+              price: `₹${item.price}`,
+              image: require('../../Assets/men.jpg'), // static image
+            }}
+            selected={selectedIds.includes(item.id)}
+            onPress={() => toggleSelect(item.id)}
+          />
+        )}
         columnWrapperStyle={{ justifyContent: 'space-between' }}
         showsVerticalScrollIndicator={false}
       />
@@ -116,7 +115,9 @@ const SelectServicesScreen = () => {
             bookingTime: '18:30:00',
             barberName,
           })
-        }>
+        }
+
+      >
         <Text style={styles.nextText}>NEXT</Text>
       </TouchableOpacity>
     </SafeAreaView>
@@ -126,9 +127,22 @@ const SelectServicesScreen = () => {
 export default SelectServicesScreen;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000', paddingHorizontal: 16 },
-  title: { marginVertical: 16, fontSize: 22, color: '#D4AF37', textAlign: 'center' },
-  info: { color: '#777', textAlign: 'center', marginTop: 30 },
+  container: {
+    flex: 1,
+    backgroundColor: '#000',
+    paddingHorizontal: 16,
+  },
+  title: {
+    marginVertical: 16,
+    fontSize: 22,
+    color: '#D4AF37',
+    textAlign: 'center',
+  },
+  info: {
+    color: '#777',
+    textAlign: 'center',
+    marginTop: 30,
+  },
   nextButton: {
     marginVertical: 20,
     backgroundColor: '#D4AF37',
@@ -137,6 +151,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  disabled: { opacity: 0.4 },
-  nextText: { fontSize: 18, fontWeight: '700', color: '#000' },
+  disabled: {
+    opacity: 0.4,
+  },
+  nextText: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#000',
+  },
 });

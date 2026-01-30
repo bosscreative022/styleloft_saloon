@@ -36,8 +36,7 @@ const YourDetailsScreen = () => {
   const slideAnim = useRef(new Animated.Value(90)).current;
 
   const getTodayDate = () => new Date().toISOString().split('T')[0];
-  const getCurrentTime = () =>
-    new Date().toTimeString().split(' ')[0].slice(0, 5); // HH:mm
+  const getCurrentTime = () => new Date().toTimeString().split(' ')[0];
 
   const openCoupon = () => {
     setShowCoupon(true);
@@ -49,60 +48,85 @@ const YourDetailsScreen = () => {
     }).start();
   };
 
-const submitBooking = (couponCode?: string, discount?: number) => {
-  if (!name.trim() || !phone.trim()) {
-    Alert.alert('Please enter name and phone');
-    return;
-  }
+  const submitBooking = async (couponCode?: string, discount?: number) => {
+    const token = await AsyncStorage.getItem('token');
+    setAuthToken(token || undefined);
 
-  if (!Array.isArray(serviceIds) || serviceIds.length === 0) {
-    Alert.alert('No services selected');
-    return;
-  }
+    if (!name || !phone) {
+      Alert.alert('Please enter name and phone');
+      return;
+    }
 
-  const finalDiscount = discount || 0;
-  const finalTotal = Math.max(totalAmount - finalDiscount, 0);
+    const payload = {
+      customer_name: name,
+      customer_phone: phone,
+      appointment_date: getTodayDate(),
+      appointment_time: getCurrentTime(),
+      services: serviceIds,
+      notes,
+      coupon_code: couponCode || null,
+    };
 
-  navigation.navigate('BillSummary', {
-    services: selectedServices,
-    serviceIds,
-    barberName,
-    bookingDate: getTodayDate(),
-    bookingTime: getCurrentTime(),
-    subtotal: totalAmount,
-    discount: finalDiscount,
-    totalPayable: finalTotal,
-    couponCode: couponCode || '',
-    customerName: name.trim(),
-    customerPhone: phone.trim(),
-    notes,
-  });
-};
+    try {
+      const res = await client.post('employee/appointments/', payload);
 
+      const finalDiscount = discount || 0;
+      const finalTotal = Math.max(totalAmount - finalDiscount, 0);
 
+      navigation.navigate('BillSummary', {
+        services: selectedServices,
+        barberName,
+        bookingDate: getTodayDate(),
+        bookingTime: getCurrentTime(),
+        subtotal: totalAmount,
+        discount: finalDiscount,
+        totalPayable: finalTotal,
+        couponCode: couponCode || '',
+        customerName: name,
+        customerPhone: phone,
+        notes,
+        appointmentResponse: res.data,
+      });
+    } catch (e: any) {
+      console.log('BOOKING ERROR:', e?.response || e);
+      Alert.alert(
+        'Booking failed',
+        e?.response?.data?.detail ||
+          e?.response?.data?.message ||
+          'Server rejected booking'
+      );
+    }
+  };
 
+  // CONTINUE → without coupon
   const handleContinue = () => {
     submitBooking();
   };
 
- const handleApplyCoupon = async () => {
-  if (!coupon.trim()) {
-    Alert.alert('Enter coupon code');
-    return;
-  }
+  // APPLY → validate coupon via backend
+  const handleApplyCoupon = async () => {
+    if (!coupon.trim()) {
+      Alert.alert('Enter coupon code');
+      return;
+    }
 
-  try {
-    const res = await client.get(
-      `promos/validate/?code=${coupon.trim()}`
-    );
+    try {
+      const res = await client.get(
+        `https://somer-drainable-armand.ngrok-free.dev/api/v1/promos/validate/?code=${coupon.trim()}`
+      );
 
-    const discount = Number(res.data?.discount || 0);
-    submitBooking(coupon.trim(), discount);
-  } catch {
-    Alert.alert('Invalid Coupon', 'Coupon not valid');
-  }
-};
+      const discount = Number(res.data?.discount || 0);
 
+      submitBooking(coupon.trim(), discount);
+    } catch (e: any) {
+      Alert.alert(
+        'Invalid Coupon',
+        e?.response?.data?.detail ||
+          e?.response?.data?.message ||
+          'Coupon not valid'
+      );
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -137,9 +161,7 @@ const submitBooking = (couponCode?: string, discount?: number) => {
             />
             <View>
               <Text style={styles.salonName}>Salon</Text>
-              <Text style={styles.locationText}>
-                Stylist: {barberName}
-              </Text>
+              <Text style={styles.locationText}>Stylist: {barberName}</Text>
             </View>
           </View>
 
@@ -157,12 +179,7 @@ const submitBooking = (couponCode?: string, discount?: number) => {
         </View>
 
         <Text style={styles.sectionTitle}>Special Requests</Text>
-        <TextInput
-          value={notes}
-          onChangeText={setNotes}
-          multiline
-          style={styles.notes}
-        />
+        <TextInput value={notes} onChangeText={setNotes} multiline style={styles.notes} />
       </ScrollView>
 
       <View style={styles.footer}>
@@ -176,32 +193,17 @@ const submitBooking = (couponCode?: string, discount?: number) => {
         </TouchableOpacity>
       </View>
 
-      <TouchableOpacity
-        onPress={openCoupon}
-        style={{ alignSelf: 'center', marginBottom: 8 }}
-      >
+      <TouchableOpacity onPress={openCoupon} style={{ alignSelf: 'center', marginBottom: 8 }}>
         <Text style={{ color: '#D4AF37' }}>Have a coupon?</Text>
       </TouchableOpacity>
 
       {showCoupon && (
-        <Animated.View
-          style={[
-            styles.couponBar,
-            { transform: [{ translateY: slideAnim }] },
-          ]}
-        >
+        <Animated.View style={[styles.couponBar, { transform: [{ translateY: slideAnim }] }]}>
           <View style={styles.couponRow}>
             <View style={styles.couponInputBox}>
-              <TextInput
-                value={coupon}
-                onChangeText={setCoupon}
-                placeholder="Coupon"
-              />
+              <TextInput value={coupon} onChangeText={setCoupon} placeholder="Coupon" />
             </View>
-            <TouchableOpacity
-              style={styles.applyButton}
-              onPress={handleApplyCoupon}
-            >
+            <TouchableOpacity style={styles.applyButton} onPress={handleApplyCoupon}>
               <Text style={styles.applyText}>APPLY</Text>
             </TouchableOpacity>
           </View>
@@ -212,7 +214,6 @@ const submitBooking = (couponCode?: string, discount?: number) => {
 };
 
 export default YourDetailsScreen;
-
 
 /* STYLES */
 const styles = StyleSheet.create({

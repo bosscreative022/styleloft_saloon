@@ -11,9 +11,9 @@ const ServiceSettingsScreen = () => {
 
       {/* HEADER */}
       <View style={styles.header}>
-       <TouchableOpacity onPress={() => navigation.goBack()}>
-  <Text style={styles.back}>{'‹'}</Text>
-</TouchableOpacity>
+         <TouchableOpacity onPress={() => navigation.navigate('AdminDashboard')}>
+          <Text style={styles.back}>{'‹'}</Text>
+        </TouchableOpacity>
         <Text style={styles.headerTitle}>Service Settings</Text>
         <TouchableOpacity style={styles.headerAdd}>
         </TouchableOpacity>
