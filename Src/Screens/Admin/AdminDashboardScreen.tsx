@@ -29,7 +29,19 @@ const AdminDashboardScreen = () => {
       if (token) setAuthToken(token);
 
       const res = await client.get('admin/appointments/');
+
+      // 🔍 FULL RESPONSE
+      console.log('ADMIN APPOINTMENTS FULL RESPONSE →', res);
+
+      // 🔍 ONLY DATA
+      console.log('ADMIN APPOINTMENTS DATA →', res.data);
+
       const list = res.data || [];
+
+      // 🔍 EACH APPOINTMENT (optional but useful)
+      list.forEach((item: any, index: number) => {
+        console.log(`APPOINTMENT [${index}] →`, item);
+      });
 
       const sorted = [...list].sort(
         (a: any, b: any) =>
@@ -43,13 +55,16 @@ const AdminDashboardScreen = () => {
         (sum: number, a: any) => sum + Number(a.grand_total || 0),
         0
       );
+
       setTodayRevenue(`₹${revenue}`);
       setTodayBookings(String(list.length));
     } catch (e: any) {
+      console.log('ADMIN APPOINTMENTS ERROR →', e?.response || e);
       const msg = e?.response?.data?.detail || 'Unable to connect to server';
       setErrorMsg(msg);
     }
   };
+
 
   const loadUsers = async () => {
     try {
@@ -210,6 +225,7 @@ const AdminDashboardScreen = () => {
             <Appointment
               key={i}
               name={a.customer_name || 'Guest'}
+              phone={a.customer_phone}
               service={
                 Array.isArray(a.services)
                   ? a.services
@@ -220,10 +236,12 @@ const AdminDashboardScreen = () => {
               time={
                 a.appointment_time ? formatTime(a.appointment_time) : '--'
               }
+              amount={a.grand_total}
               status={a.status?.toUpperCase()}
               color="#D4AF37"
             />
           ))}
+
 
           <View style={{ height: 40 }} />
         </Animated.View>
@@ -254,19 +272,38 @@ const StatCard = ({ title, value, onPress }: any) => {
   );
 };
 
-const Appointment = ({ name, service, time, status, color }: any) => (
+const Appointment = ({
+  name,
+  phone,
+  service,
+  time,
+  amount,
+  status,
+  color,
+}: any) => (
   <TouchableOpacity style={styles.appointment}>
     <View style={styles.avatarSmall} />
+
     <View style={{ flex: 1 }}>
       <Text style={styles.appName}>{name}</Text>
+
+      {phone && (
+        <Text style={styles.appService}>{phone}</Text>
+      )}
+
       <Text style={styles.appService}>{service}</Text>
     </View>
+
     <View style={{ alignItems: 'flex-end' }}>
       <Text style={[styles.time, { color }]}>{time}</Text>
+
+      <Text style={styles.time}>₹{amount}</Text>
+
       <Text style={[styles.status, { color }]}>{status}</Text>
     </View>
   </TouchableOpacity>
 );
+
 
 const Action = ({ label, icon, onPress }: any) => (
   <TouchableOpacity style={styles.action} onPress={onPress}>
@@ -349,7 +386,7 @@ const styles = StyleSheet.create({
   },
   appName: { color: '#fff', fontWeight: '600' },
   appService: { color: '#aaa', fontSize: 13 },
-  time: { fontWeight: '600' },
+  time: { fontWeight: '600', color: '#D4AF37' },
   status: { fontSize: 12 },
   actions: {
     flexDirection: 'row',

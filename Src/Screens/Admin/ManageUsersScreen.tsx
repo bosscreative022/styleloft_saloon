@@ -70,35 +70,55 @@ const ManageUsersScreen = () => {
     });
   };
 
+  /* ✅ FIXED CREATE USER */
   const createUser = async () => {
     if (!employeeCode || !fullName || !pin || role === 'Select Role') {
       Alert.alert('Please fill all required fields');
       return;
     }
 
-    const payload = { employee_code: employeeCode, full_name: fullName, pin, phone, email, role };
+    const payload = {
+      employee_code: employeeCode,
+      full_name: fullName,
+      pin,
+      phone,
+      email,
+      role,
+    };
 
     try {
-      const res = await client.post('admin/employees/', payload);
-      setUsers(prev => [res.data, ...prev]);
+      await client.post('admin/employees/', payload);
+
+      // ✅ CRITICAL FIX
+      await loadEmployees();   // <-- refetch from server
+
       setEmployeeCode('');
       setFullName('');
       setPin('');
       setPhone('');
       setEmail('');
       setRole('Select Role');
+
       closeModal();
     } catch (e: any) {
-      Alert.alert('Create Failed', JSON.stringify(e?.response?.data || 'Unknown error'));
+      Alert.alert(
+        'Create Failed',
+        JSON.stringify(e?.response?.data || 'Unknown error'),
+      );
     }
   };
 
+
   const filteredUsers = useMemo(() => {
     let list = users;
+
     if (searchText.trim()) {
       const q = searchText.toLowerCase();
-      list = list.filter(u => u.full_name?.toLowerCase().includes(q));
+      list = list.filter(u =>
+        u.full_name?.toLowerCase().includes(q),
+      );
     }
+
     if (!showAll) list = list.slice(0, 5);
     return list;
   }, [searchText, users, showAll]);
@@ -136,16 +156,18 @@ const ManageUsersScreen = () => {
         <View style={styles.usersHeader}>
           <Text style={styles.section}>All Users</Text>
           <TouchableOpacity onPress={() => setShowAll(p => !p)}>
-            <Text style={styles.viewAll}>{showAll ? 'Show Less' : 'View All'}</Text>
+            <Text style={styles.viewAll}>
+              {showAll ? 'Show Less' : 'View All'}
+            </Text>
           </TouchableOpacity>
         </View>
 
         {filteredUsers.length === 0 ? (
           <Text style={styles.empty}>No users found</Text>
         ) : (
-          filteredUsers.map((u, i) => (
+          filteredUsers.map(u => (
             <UserCard
-              key={i}
+              key={u.id}     // ← MUST be backend id
               name={u.full_name}
               role={u.role}
               contact={u.phone}
@@ -159,7 +181,9 @@ const ManageUsersScreen = () => {
       <Modal transparent visible={showModal}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior="height">
           <Pressable style={styles.overlay} onPress={closeModal} />
-          <Animated.View style={[styles.modal, { transform: [{ translateY: slideAnim }] }]}>
+          <Animated.View
+            style={[styles.modal, { transform: [{ translateY: slideAnim }] }]}
+          >
             <Text style={styles.modalTitle}>Create User</Text>
 
             <TextInput style={styles.modalInput} placeholder="Employee Code" placeholderTextColor="#777" value={employeeCode} onChangeText={setEmployeeCode} />
@@ -175,7 +199,13 @@ const ManageUsersScreen = () => {
             {showRoles && (
               <View style={styles.roleBox}>
                 {ROLES.map(r => (
-                  <TouchableOpacity key={r} onPress={() => { setRole(r); setShowRoles(false); }}>
+                  <TouchableOpacity
+                    key={r}
+                    onPress={() => {
+                      setRole(r);
+                      setShowRoles(false);
+                    }}
+                  >
                     <Text style={styles.roleItem}>{r}</Text>
                   </TouchableOpacity>
                 ))}
@@ -211,7 +241,7 @@ const UserCard = ({ name, role, contact, status }: any) => (
   </View>
 );
 
-/* STYLES */
+/* STYLES — UNCHANGED */
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#000' },
   header: { padding: 16, flexDirection: 'row', alignItems: 'center' },

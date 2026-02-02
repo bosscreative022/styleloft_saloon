@@ -1,144 +1,179 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-    View,
-    Text,
-    StyleSheet,
-    ScrollView,
-    TouchableOpacity,
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import client, { setAuthToken } from '../../../api/client';
 
 const ReportsScreen = () => {
-    const navigation = useNavigation<any>();
-    return (
-        <SafeAreaView style={styles.container}>
-            <ScrollView showsVerticalScrollIndicator={false}>
+  const navigation = useNavigation<any>();
 
-                {/* Header */}
-                <View style={styles.header}>
-                    <Text style={styles.title}>Reports</Text>
-                    <TouchableOpacity style={styles.exportBtn}>
-                        <Text style={styles.exportText}>Export</Text>
-                    </TouchableOpacity>
-                </View>
+  const [revenue, setRevenue] = useState(0);
+  const [bookings, setBookings] = useState(0);
 
-                {/* Filters */}
-                <View style={styles.filterRow}>
-                    <TouchableOpacity style={styles.activeFilter}>
-                        <Text style={styles.activeFilterText}>This Month</Text>
-                    </TouchableOpacity>
+  /* ================= LOAD REPORT DATA ================= */
 
-                    <TouchableOpacity style={styles.filterBtn}>
-                        <Text style={styles.filterText}>Category</Text>
-                    </TouchableOpacity>
+  useEffect(() => {
+    loadReportData();
+  }, []);
 
-                    <TouchableOpacity
-                        style={styles.filterBtn}
-                        onPress={() => navigation.navigate('ServiceSetting')}
-                    >
-                        <Text style={styles.filterText}>Service</Text>
-                    </TouchableOpacity>
-                </View>
+  const loadReportData = async () => {
+    try {
+      const token = await AsyncStorage.getItem('token');
+      if (token) setAuthToken(token);
 
-                <Text style={styles.filterInfo}>
-                    Filtering by: <Text style={styles.highlight}>Oct 1 - Oct 31, 2023</Text>
-                </Text>
+      const res = await client.get('admin/appointments/');
+      const list = res.data || [];
 
-                {/* Stats Cards */}
-                <View style={styles.statsRow}>
-                    <View style={styles.statCard}>
-                        <Text style={styles.statLabel}>REVENUE</Text>
-                        <Text style={styles.statValue}>$12,450</Text>
-                        <Text style={styles.statGrowth}>+12%</Text>
-                    </View>
+      console.log('REPORTS APPOINTMENTS →', list);
 
-                    <View style={styles.statCard}>
-                        <Text style={styles.statLabel}>BOOKINGS</Text>
-                        <Text style={styles.statValue}>142</Text>
-                        <Text style={styles.statGrowth}>+5%</Text>
-                    </View>
-                </View>
+      const totalRevenue = list.reduce(
+        (sum: number, a: any) => sum + Number(a.grand_total || 0),
+        0
+      );
 
-                {/* Revenue Overview */}
-                <View style={styles.sectionHeader}>
-                    <Text style={styles.sectionTitle}>Revenue Overview</Text>
-                    <Text style={styles.link}>Details</Text>
-                </View>
+      setRevenue(totalRevenue);
+      setBookings(list.length);
+    } catch (e: any) {
+      console.log('REPORT LOAD ERROR →', e?.response || e);
+    }
+  };
 
-                <View style={styles.chartCard}>
-                    <Text style={styles.chartLabel}>Total Income</Text>
-                    <View style={styles.chartHeader}>
-                        <Text style={styles.chartValue}>$12,450.00</Text>
-                        <View style={styles.badge}>
-                            <Text style={styles.badgeText}>+8.5% vs last mo</Text>
-                        </View>
-                    </View>
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView showsVerticalScrollIndicator={false}>
 
-                    {/* Graph Placeholder */}
-                    <View style={styles.graphPlaceholder}>
-                        <View style={styles.weekRow}>
-                            <Text style={styles.week}>W1</Text>
-                            <Text style={styles.week}>W2</Text>
-                            <Text style={styles.weekActive}>W3</Text>
-                            <Text style={styles.week}>W4</Text>
-                        </View>
-                    </View>
-                </View>
-
-                {/* Top Services */}
-                <Text style={styles.sectionTitle}>Top Services</Text>
-
-                <View style={styles.listCard}>
-                    <ServiceItem rank="1" name="Balayage" category="Coloring Category" count="45" />
-                    <ServiceItem rank="2" name="Men’s Cut" category="Haircut Category" count="32" />
-                    <ServiceItem rank="3" name="Gel Manicure" category="Nails Category" count="28" />
-                </View>
-
-                {/* Booking Status */}
-                <Text style={styles.sectionTitle}>Booking Status</Text>
-
-                <View style={styles.statusCard}>
-                    <View style={styles.donut}>
-                        <Text style={styles.donutText}>Total{'\n'}142</Text>
-                    </View>
-
-                    <View style={styles.statusList}>
-                        <StatusRow label="Completed" value="106" color="#F7C62F" />
-                        <StatusRow label="Pending" value="22" color="#555" />
-                        <StatusRow label="Canceled" value="14" color="#E74C3C" />
-                    </View>
-                </View>
-
-                {/* Export Button */}
-                <TouchableOpacity style={styles.exportFullBtn}>
-                    <Text style={styles.exportFullText}>Export Full Report</Text>
-                </TouchableOpacity>
-
-            </ScrollView>
-        </SafeAreaView>
-    );
-};
-
-const ServiceItem = ({ rank, name, category, count }: any) => (
-    <View style={styles.serviceRow}>
-     
-
-        <View style={{ flex: 1 }}>
-            <Text style={styles.serviceName}>{name}</Text>
-            <Text style={styles.serviceCategory}>{category}</Text>
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.title}>Reports</Text>
+          <TouchableOpacity style={styles.exportBtn}>
+            <Text style={styles.exportText}>Export</Text>
+          </TouchableOpacity>
         </View>
 
-        <Text style={styles.bookingCount}>{count}{"\n"}Bookings</Text>
+        {/* Filters */}
+        <View style={styles.filterRow}>
+          <TouchableOpacity style={styles.activeFilter}>
+            <Text style={styles.activeFilterText}>This Month</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.filterBtn}>
+            <Text style={styles.filterText}>Category</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.filterBtn}
+            onPress={() => navigation.navigate('ServiceSetting')}
+          >
+            <Text style={styles.filterText}>Service</Text>
+          </TouchableOpacity>
+        </View>
+
+        <Text style={styles.filterInfo}>
+          Filtering by:{' '}
+          <Text style={styles.highlight}>Current Month</Text>
+        </Text>
+
+        {/* Stats Cards */}
+        <View style={styles.statsRow}>
+          <View style={styles.statCard}>
+            <Text style={styles.statLabel}>REVENUE</Text>
+            <Text style={styles.statValue}>₹{revenue}</Text>
+            <Text style={styles.statGrowth}>Live</Text>
+          </View>
+
+          <View style={styles.statCard}>
+            <Text style={styles.statLabel}>BOOKINGS</Text>
+            <Text style={styles.statValue}>{bookings}</Text>
+            <Text style={styles.statGrowth}>Live</Text>
+          </View>
+        </View>
+
+        {/* Revenue Overview */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Revenue Overview</Text>
+          <Text style={styles.link}>Details</Text>
+        </View>
+
+        <View style={styles.chartCard}>
+          <Text style={styles.chartLabel}>Total Income</Text>
+
+          <View style={styles.chartHeader}>
+            <Text style={styles.chartValue}>₹{revenue}.00</Text>
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>Live Data</Text>
+            </View>
+          </View>
+
+          {/* Graph Placeholder */}
+          <View style={styles.graphPlaceholder}>
+            <View style={styles.weekRow}>
+              <Text style={styles.week}>W1</Text>
+              <Text style={styles.week}>W2</Text>
+              <Text style={styles.weekActive}>W3</Text>
+              <Text style={styles.week}>W4</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Top Services (STATIC FOR NOW) */}
+        <Text style={styles.sectionTitle}>Top Services</Text>
+
+        <View style={styles.listCard}>
+          <ServiceItem name="Hair Cut" category="Men" count="45" />
+          <ServiceItem name="Facial" category="Women" count="32" />
+          <ServiceItem name="Kids Cut" category="Kids" count="28" />
+        </View>
+
+        {/* Booking Status */}
+        <Text style={styles.sectionTitle}>Booking Status</Text>
+
+        <View style={styles.statusCard}>
+          <View style={styles.donut}>
+            <Text style={styles.donutText}>Total{'\n'}{bookings}</Text>
+          </View>
+
+          <View style={styles.statusList}>
+            <StatusRow label="Completed" value={bookings} color="#F7C62F" />
+            <StatusRow label="Pending" value="0" color="#555" />
+            <StatusRow label="Canceled" value="0" color="#E74C3C" />
+          </View>
+        </View>
+
+        <TouchableOpacity style={styles.exportFullBtn}>
+          <Text style={styles.exportFullText}>Export Full Report</Text>
+        </TouchableOpacity>
+
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const ServiceItem = ({ name, category, count }: any) => (
+  <View style={styles.serviceRow}>
+    <View style={{ flex: 1 }}>
+      <Text style={styles.serviceName}>{name}</Text>
+      <Text style={styles.serviceCategory}>{category}</Text>
     </View>
+    <Text style={styles.bookingCount}>
+      {count}
+      {'\n'}Bookings
+    </Text>
+  </View>
 );
 
 const StatusRow = ({ label, value, color }: any) => (
-    <View style={styles.statusRow}>
-        <View style={[styles.dot, { backgroundColor: color }]} />
-        <Text style={styles.statusLabel}>{label}</Text>
-        <Text style={styles.statusValue}>{value}</Text>
-    </View>
+  <View style={styles.statusRow}>
+    <View style={[styles.dot, { backgroundColor: color }]} />
+    <Text style={styles.statusLabel}>{label}</Text>
+    <Text style={styles.statusValue}>{value}</Text>
+  </View>
 );
 
 export default ReportsScreen;

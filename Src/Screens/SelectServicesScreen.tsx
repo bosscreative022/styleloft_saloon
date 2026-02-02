@@ -9,7 +9,16 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import client from '../../api/client';
-import ServiceCard from '../../Src/Screens/SelectServicesScreen/ServiceCard'; // keep file in same folder
+import ServiceCard from '../../Src/Screens/SelectServicesScreen/ServiceCard';
+
+const MEDIA_BASE_URL = 'https://somer-drainable-armand.ngrok-free.dev';
+
+const getImageUrl = (image?: string) => {
+  if (!image) return null;
+  let clean = image.replace(/"/g, '').replace(/%22/g, '');
+  if (!clean.startsWith('/media')) clean = `/media${clean}`;
+  return `${MEDIA_BASE_URL}${clean}`;
+};
 
 const SelectServicesScreen = () => {
   const route = useRoute<any>();
@@ -23,13 +32,9 @@ const SelectServicesScreen = () => {
   useEffect(() => {
     const loadServices = async () => {
       try {
-        console.log('CATEGORY KEY:', categoryKey);
-
         const res = await client.get(
           `employee/services/?root=${categoryKey}`,
         );
-
-        console.log('RAW SERVICE RESPONSE:', res.data);
 
         let flat: any[] = [];
 
@@ -46,10 +51,8 @@ const SelectServicesScreen = () => {
           });
         }
 
-        console.log('FLATTENED SERVICES:', flat);
         setServices(flat);
-      } catch (e: any) {
-        console.log('SERVICE LOAD ERROR:', e?.response || e);
+      } catch (e) {
         setServices([]);
       } finally {
         setLoading(false);
@@ -71,7 +74,6 @@ const SelectServicesScreen = () => {
       <Text style={styles.title}>{categoryLabel || 'Select Services'}</Text>
 
       {loading && <Text style={styles.info}>Loading services…</Text>}
-
       {!loading && services.length === 0 && (
         <Text style={styles.info}>No services found</Text>
       )}
@@ -86,7 +88,9 @@ const SelectServicesScreen = () => {
               id: item.id,
               name: item.name,
               price: `₹${item.price}`,
-              image: require('../../Assets/men.jpg'), // static image
+              image: item.image
+                ? { uri: getImageUrl(item.image) }
+                : require('../../Assets/men.jpg'), // fallback only
             }}
             selected={selectedIds.includes(item.id)}
             onPress={() => toggleSelect(item.id)}
@@ -116,7 +120,6 @@ const SelectServicesScreen = () => {
             barberName,
           })
         }
-
       >
         <Text style={styles.nextText}>NEXT</Text>
       </TouchableOpacity>
@@ -151,9 +154,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  disabled: {
-    opacity: 0.4,
-  },
+  disabled: { opacity: 0.4 },
   nextText: {
     fontSize: 18,
     fontWeight: '700',
