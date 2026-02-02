@@ -59,7 +59,7 @@ const YourDetailsScreen = () => {
 
     const payload = {
       customer_name: name,
-      customer_phone: phone,
+      customer_phone: phone.startsWith('+91') ? phone : `+91${phone}`,
       appointment_date: getTodayDate(),
       appointment_time: getCurrentTime(),
       services: serviceIds,
@@ -92,8 +92,8 @@ const YourDetailsScreen = () => {
       Alert.alert(
         'Booking failed',
         e?.response?.data?.detail ||
-          e?.response?.data?.message ||
-          'Server rejected booking'
+        e?.response?.data?.message ||
+        'Server rejected booking'
       );
     }
   };
@@ -122,8 +122,8 @@ const YourDetailsScreen = () => {
       Alert.alert(
         'Invalid Coupon',
         e?.response?.data?.detail ||
-          e?.response?.data?.message ||
-          'Coupon not valid'
+        e?.response?.data?.message ||
+        'Coupon not valid'
       );
     }
   };

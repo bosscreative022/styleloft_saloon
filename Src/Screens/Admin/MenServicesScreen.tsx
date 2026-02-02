@@ -85,21 +85,40 @@ const MenServicesScreen = () => {
     try {
       if (!form.title || !form.price) return;
 
-      const categoryId =
-        editingItem?.category_id || services[0]?.category_id;
-
-      if (!categoryId) return;
-
-      const payload = {
-        name: form.title,
-        base_price: Number(form.price),
-        category: categoryId,
-      };
-
       if (editingItem) {
-        await client.patch(`admin/services/${editingItem.id}/`, payload);
+        const formData = new FormData();
+        formData.append('name', form.title);
+        formData.append('base_price', form.price);
+        formData.append('is_active', 'true');
+
+        try {
+          await client.patch(`admin/services/${editingItem.id}/`, formData, {
+            headers: {
+              'Content-Type': 'multipart/form-data',
+            },
+          });
+        } catch {
+          await client.patch(`employee/services/${editingItem.id}/`, formData, {
+            headers: {
+              'Content-Type': 'multipart/form-data',
+            },
+          });
+        }
       } else {
-        await client.post(`admin/services/`, payload);
+        const categoryId = services[0]?.category_id;
+        if (!categoryId) return;
+
+        const formData = new FormData();
+        formData.append('name', form.title);
+        formData.append('base_price', form.price);
+        formData.append('category', String(categoryId));
+        formData.append('is_active', 'true');
+
+        await client.post(`admin/services/`, formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        });
       }
 
       setModalVisible(false);
@@ -115,14 +134,14 @@ const MenServicesScreen = () => {
   // UPDATED: use PATCH for soft delete
   const deleteService = async (id: string) => {
     try {
-      await client.patch(`admin/services/${id}/soft-delete/`);
+      await client.patch(`admin/services/${id}/soft-delete/`, {});
       await loadServices();
     } catch (e) {
       console.log('DELETE ERROR', e);
     }
   };
 
- 
+
 
   /* ================= UI ================= */
 

@@ -78,9 +78,33 @@ const AdminDashboardScreen = () => {
     await Promise.all([loadDashboard(), loadUsers(), loadCoupons()]);
   };
 
+  /* ANIMATION */
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(50)).current;
+
   useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 800,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 800,
+        useNativeDriver: true,
+      }),
+    ]).start();
     loadAll();
   }, []);
+
+  const handleLogout = async () => {
+    await AsyncStorage.removeItem('token');
+    navigation.reset({
+      index: 0,
+      routes: [{ name: 'Splash' }],
+    });
+  };
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -96,6 +120,16 @@ const AdminDashboardScreen = () => {
 
   return (
     <SafeAreaView style={styles.container}>
+      <View style={styles.headerRow}>
+        <View>
+          <Text style={styles.admin}>SALON ADMIN</Text>
+          <Text style={styles.title}>Dashboard</Text>
+        </View>
+        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
+          <Text style={styles.logoutText}>LOGOUT</Text>
+        </TouchableOpacity>
+      </View>
+
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -106,56 +140,93 @@ const AdminDashboardScreen = () => {
           />
         }
       >
-        <View style={styles.header}>
-          <Text style={styles.admin}>SALON ADMIN</Text>
-          <Text style={styles.title}>Dashboard</Text>
-        </View>
+        <Animated.View
+          style={{
+            opacity: fadeAnim,
+            transform: [{ translateY: slideAnim }],
+          }}
+        >
+          {errorMsg !== '' && <Text style={styles.error}>{errorMsg}</Text>}
 
-        {errorMsg !== '' && <Text style={styles.error}>{errorMsg}</Text>}
-
-        <View style={styles.welcome}>
-          <View style={styles.avatar} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.welcomeText}>Welcome back,</Text>
-            <Text style={styles.name}>Admin</Text>
+          <View style={styles.welcome}>
+            <View style={styles.avatar} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.welcomeText}>Welcome back,</Text>
+              <Text style={styles.name}>Admin</Text>
+            </View>
           </View>
-        </View>
 
-        <View style={styles.grid}>
-          <StatCard title="TOTAL USERS" value={totalUsers} onPress={() => navigation.navigate('ManageUsersScreen')} />
-          <StatCard title="TODAY'S REVENUE" value={todayRevenue} onPress={() => navigation.navigate('ReportsScreen')} />
-          <StatCard title="TOTAL BOOKINGS" value={todayBookings} onPress={() => navigation.navigate('BookingsScreen')} />
-          <StatCard title="ACTIVE COUPONS" value={activeCoupons} onPress={() => navigation.navigate('ManageCouponsScreen')} />
-        </View>
+          <View style={styles.grid}>
+            <StatCard
+              title="TOTAL USERS"
+              value={totalUsers}
+              onPress={() => navigation.navigate('ManageUsersScreen')}
+            />
+            <StatCard
+              title="TODAY'S REVENUE"
+              value={todayRevenue}
+              onPress={() => navigation.navigate('ReportsScreen')}
+            />
+            <StatCard
+              title="TOTAL BOOKINGS"
+              value={todayBookings}
+              onPress={() => navigation.navigate('BookingsScreen')}
+            />
+            <StatCard
+              title="ACTIVE COUPONS"
+              value={activeCoupons}
+              onPress={() => navigation.navigate('ManageCouponsScreen')}
+            />
+          </View>
 
-        <Text style={styles.section}>Recent Appointments</Text>
+          {/* MOVED: Quick Actions BEFORE Recent Appointments */}
+          <Text style={styles.section}>Quick Actions</Text>
 
-        {appointments.length === 0 && errorMsg === '' && (
-          <Text style={styles.empty}>No appointments found</Text>
-        )}
+          <View style={styles.actions}>
+            <Action
+              label="Add Services"
+              icon="＋"
+              onPress={() => navigation.navigate('ServiceSetting')}
+            />
+            <Action
+              label="Add Staff"
+              icon="👤+"
+              onPress={() => navigation.navigate('ManageUsersScreen')}
+            />
+            <Action
+              label="New Coupon"
+              icon="🏷"
+              onPress={() => navigation.navigate('ManageCouponsScreen')}
+            />
+          </View>
 
-        {appointments.map((a: any, i: number) => (
-          <Appointment
-            key={i}
-            name={a.customer_name || 'Guest'}
-            service={
-              Array.isArray(a.services)
-                ? a.services.map((s: any) => s.service_name_snapshot).join(', ')
-                : 'Services'
-            }
-            time={a.appointment_time ? formatTime(a.appointment_time) : '--'}
-            status={a.status?.toUpperCase()}
-            color="#D4AF37"
-          />
-        ))}
+          <Text style={styles.section}>Recent Appointments</Text>
 
-        <Text style={styles.section}>Quick Actions</Text>
+          {appointments.length === 0 && errorMsg === '' && (
+            <Text style={styles.empty}>No appointments found</Text>
+          )}
 
-        <View style={styles.actions}>
-          <Action label="Add Services" icon="＋" onPress={() => navigation.navigate('ServiceSetting')} />
-          <Action label="Add Staff" icon="👤+" onPress={() => navigation.navigate('ManageUsersScreen')} />
-          <Action label="New Coupon" icon="🏷" onPress={() => navigation.navigate('ManageCouponsScreen')} />
-        </View>
+          {appointments.map((a: any, i: number) => (
+            <Appointment
+              key={i}
+              name={a.customer_name || 'Guest'}
+              service={
+                Array.isArray(a.services)
+                  ? a.services
+                    .map((s: any) => s.service_name_snapshot)
+                    .join(', ')
+                  : 'Services'
+              }
+              time={
+                a.appointment_time ? formatTime(a.appointment_time) : '--'
+              }
+              status={a.status?.toUpperCase()}
+              color="#D4AF37"
+            />
+          ))}
+
+          <View style={{ height: 40 }} />
+        </Animated.View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -168,7 +239,11 @@ export default AdminDashboardScreen;
 const StatCard = ({ title, value, onPress }: any) => {
   const scale = useRef(new Animated.Value(1)).current;
   return (
-    <TouchableOpacity style={{ width: '48%' }} onPress={onPress}>
+    <TouchableOpacity
+      style={{ width: '48%' }}
+      onPress={onPress}
+      activeOpacity={0.9}
+    >
       <Animated.View style={{ transform: [{ scale }] }}>
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{title}</Text>
@@ -204,28 +279,91 @@ const Action = ({ label, icon, onPress }: any) => (
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0B0B0B' },
-  header: { padding: 16 },
+  headerRow: {
+    padding: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   admin: { color: '#777', fontSize: 12 },
   title: { color: '#fff', fontSize: 28, fontWeight: '700' },
+  logoutBtn: {
+    backgroundColor: '#333',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#444',
+  },
+  logoutText: { color: '#D4AF37', fontWeight: '700', fontSize: 12 },
   error: { color: 'red', textAlign: 'center', marginTop: 10 },
-  welcome: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, marginBottom: 16 },
-  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#333', marginRight: 12, borderWidth: 2, borderColor: '#D4AF37' },
+  welcome: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    marginBottom: 16,
+  },
+  avatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#333',
+    marginRight: 12,
+    borderWidth: 2,
+    borderColor: '#D4AF37',
+  },
   welcomeText: { color: '#aaa', fontSize: 13 },
   name: { color: '#fff', fontSize: 18, fontWeight: '600' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, gap: 12 },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: 16,
+    gap: 12,
+  },
   card: { backgroundColor: '#151515', borderRadius: 20, padding: 16 },
   cardTitle: { color: '#888', fontSize: 12 },
   cardValue: { color: '#fff', fontSize: 24, fontWeight: '700' },
-  section: { color: '#fff', fontSize: 20, fontWeight: '600', marginHorizontal: 16, marginTop: 28 },
+  section: {
+    color: '#fff',
+    fontSize: 20,
+    fontWeight: '600',
+    marginHorizontal: 16,
+    marginTop: 28,
+  },
   empty: { color: '#777', textAlign: 'center', marginTop: 20 },
-  appointment: { marginHorizontal: 16, marginTop: 12, backgroundColor: '#151515', borderRadius: 20, padding: 14, flexDirection: 'row', alignItems: 'center' },
-  avatarSmall: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#333', marginRight: 12 },
+  appointment: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    backgroundColor: '#151515',
+    borderRadius: 20,
+    padding: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  avatarSmall: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#333',
+    marginRight: 12,
+  },
   appName: { color: '#fff', fontWeight: '600' },
   appService: { color: '#aaa', fontSize: 13 },
   time: { fontWeight: '600' },
   status: { fontSize: 12 },
-  actions: { flexDirection: 'row', paddingHorizontal: 16, marginTop: 12, gap: 12 },
-  action: { flex: 1, backgroundColor: '#151515', borderRadius: 20, paddingVertical: 22, alignItems: 'center' },
+  actions: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    marginTop: 12,
+    gap: 12,
+  },
+  action: {
+    flex: 1,
+    backgroundColor: '#151515',
+    borderRadius: 20,
+    paddingVertical: 22,
+    alignItems: 'center',
+  },
   actionIcon: { color: '#D4AF37', fontSize: 22, marginBottom: 6 },
   actionText: { color: '#fff', fontSize: 13 },
 });

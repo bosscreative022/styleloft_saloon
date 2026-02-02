@@ -6,6 +6,7 @@ const client = axios.create({
   timeout: 20000,
   headers: {
     'ngrok-skip-browser-warning': 'true',
+    'Content-Type': 'application/json',
   },
 });
 
