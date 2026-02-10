@@ -10,12 +10,12 @@ const client = axios.create({
   },
 });
 
-console.log('BASE URL USED:', BASE_URL);
+
 
 export const setAuthToken = (token?: string) => {
   if (token) {
     client.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-    console.log('AUTH HEADER:', client.defaults.headers.common['Authorization']);
+
   } else {
     delete client.defaults.headers.common['Authorization'];
   }

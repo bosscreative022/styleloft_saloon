@@ -27,21 +27,21 @@ const ProfileSelectScreen = () => {
   const [adminPass, setAdminPass] = useState('');
 
   const loadEmployees = async () => {
-    console.log('LOAD EMPLOYEES START');
+
     try {
       setLoading(true);
 
       setAuthToken(undefined);
 
-      console.log('REQUEST → list/employees/');
+
       const res = await getEmployees();
-      console.log('RESPONSE:', res.data);
+
 
       const list = Array.isArray(res.data) ? res.data : res.data?.data || [];
       setProfiles(list);
       setLoading(false);
     } catch (e: any) {
-      console.log('NETWORK / AUTH ERROR:', e?.response || e);
+
       setLoading(false);
       Alert.alert(
         'Error',
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   title: { marginTop: 20, fontSize: 34, fontWeight: '500', color: '#D4AF37', textAlign: 'center' },
   subtitle: { marginTop: 10, fontSize: 12, letterSpacing: 2, color: '#777', textAlign: 'center' },
   info: { color: '#777', textAlign: 'center', marginTop: 40 },
-  profileItem: { alignItems: 'center', marginBottom: 40, width: '48%',marginTop:20 },
+  profileItem: { alignItems: 'center', marginBottom: 40, width: '48%', marginTop: 20 },
   avatar: { width: 120, height: 120, borderRadius: 60 },
   profileName: { marginTop: 12, fontSize: 18, color: '#aaa' },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', alignItems: 'center' },

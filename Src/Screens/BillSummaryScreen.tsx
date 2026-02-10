@@ -3,6 +3,9 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRoute, useNavigation } from '@react-navigation/native';
 
+import client from '../../api/client';
+import { Alert } from 'react-native';
+
 const BillSummaryScreen = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
@@ -19,7 +22,31 @@ const BillSummaryScreen = () => {
     customerName = '',
     customerPhone = '',
     notes = '',
+    bookingPayload = null,
   } = route.params || {};
+
+  const handleDone = async () => {
+    if (!bookingPayload) {
+      // Fallback if no payload (e.g. legacy nav), just go back
+      navigation.navigate('Profiles');
+      return;
+    }
+
+    try {
+      await client.post('employee/appointments/', bookingPayload);
+      // On success, navigate to Profile Select (Profiles)
+      Alert.alert('Success', 'Bill generated successfully!', [
+        { text: 'OK', onPress: () => navigation.navigate('Profiles') },
+      ]);
+    } catch (e: any) {
+      Alert.alert(
+        'Bill Failed',
+        e?.response?.data?.detail ||
+        e?.response?.data?.message ||
+        'Could not complete bill',
+      );
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -31,7 +58,7 @@ const BillSummaryScreen = () => {
         <Text style={styles.text}>Stylist: {barberName}</Text>
         <Text style={styles.text}>{bookingDate} {bookingTime}</Text>
 
-        {services.map((s:any)=>(
+        {services.map((s: any) => (
           <View key={s.id} style={styles.row}>
             <Text style={styles.text}>{s.name}</Text>
             <Text style={styles.text}>₹{s.price}</Text>
@@ -58,7 +85,7 @@ const BillSummaryScreen = () => {
         {notes ? <Text style={styles.text}>Notes: {notes}</Text> : null}
       </ScrollView>
 
-      <TouchableOpacity style={styles.doneBtn} onPress={()=>navigation.popToTop()}>
+      <TouchableOpacity style={styles.doneBtn} onPress={handleDone}>
         <Text style={styles.doneText}>DONE</Text>
       </TouchableOpacity>
     </SafeAreaView>

@@ -16,23 +16,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import client from '../../../api/client';
 import { useNavigation } from '@react-navigation/native';
 
-/* ================= STATIC SERVICES ================= */
 
-const SERVICES = {
-  men: [
-    { id: 1, name: 'Fade Cut' },
-    { id: 2, name: 'Military Cut' },
-    { id: 6, name: 'Clean Shave' },
-    { id: 7, name: 'Beard Trim' },
-  ],
-  women: [
-    { id: 8, name: 'Layer Cut' },
-    { id: 9, name: 'Facial' },
-    { id: 11, name: 'Hair Color' },
-    { id: 12, name: 'Make up' },
-  ],
-  kids: [{ id: 3, name: 'Kids Haircut' }],
-};
 
 const SLIDER_WIDTH = 280;
 const MAX_PERCENT = 99;
@@ -43,9 +27,7 @@ const ManageCouponsScreen = () => {
   const [discount, setDiscount] = useState(25);
   const [active, setActive] = useState(true);
 
-  const [selectedServiceId, setSelectedServiceId] = useState<number | null>(null);
-  const [selectedServiceName, setSelectedServiceName] = useState('');
-  const [showServices, setShowServices] = useState(false);
+
 
   const [coupons, setCoupons] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -60,7 +42,6 @@ const ManageCouponsScreen = () => {
         id: c.id,
         code: c.code,
         discount: c.discount,
-        service: c.service_name,
         isActive: c.is_active,
       }));
       setCoupons(formatted);
@@ -94,15 +75,14 @@ const ManageCouponsScreen = () => {
   /* ========= CREATE ========= */
 
   const handleCreateCoupon = async () => {
-    if (!couponCode || !selectedServiceId) {
-      Alert.alert('Please enter coupon code and select service');
+    if (!couponCode) {
+      Alert.alert('Please enter coupon code');
       return;
     }
 
     const payload = {
       code: couponCode,
       discount,
-      service: selectedServiceId,
       is_active: active,
     };
 
@@ -111,8 +91,6 @@ const ManageCouponsScreen = () => {
       await loadCoupons();
 
       setCouponCode('');
-      setSelectedServiceId(null);
-      setSelectedServiceName('');
       setDiscount(25);
       setActive(true);
 
@@ -133,9 +111,7 @@ const ManageCouponsScreen = () => {
       await client.patch(`promo-codes/${coupon.id}/`, payload);
       await loadCoupons();
     } catch (e: any) {
-      console.log('TOGGLE ERROR STATUS →', e?.response?.status);
-      console.log('TOGGLE ERROR DATA →', e?.response?.data);
-      console.log('TOGGLE FULL ERROR →', e);
+
       Alert.alert('Error', 'Failed to update coupon status');
     }
   };
@@ -147,9 +123,7 @@ const ManageCouponsScreen = () => {
       await client.delete(`promo-codes/${id}/`);
       await loadCoupons();
     } catch (e: any) {
-      console.log('DELETE ERROR STATUS →', e?.response?.status);
-      console.log('DELETE ERROR DATA →', e?.response?.data);
-      console.log('DELETE FULL ERROR →', e);
+
       Alert.alert('Error', 'Failed to delete coupon');
     }
   };
@@ -200,38 +174,6 @@ const ManageCouponsScreen = () => {
           />
         </View>
 
-        <Text style={styles.label}>Service</Text>
-        <TouchableOpacity
-          style={styles.inputRow}
-          onPress={() => setShowServices(!showServices)}
-        >
-          <Text style={[styles.input, styles.dropdownValue]}>
-            {selectedServiceName || 'Select Service'}
-          </Text>
-        </TouchableOpacity>
-
-        {showServices && (
-          <View style={styles.dropdown}>
-            {Object.entries(SERVICES).map(([cat, items]) => (
-              <View key={cat}>
-                <Text style={styles.dropdownTitle}>{cat.toUpperCase()}</Text>
-                {items.map(item => (
-                  <TouchableOpacity
-                    key={item.id}
-                    onPress={() => {
-                      setSelectedServiceId(item.id);
-                      setSelectedServiceName(item.name);
-                      setShowServices(false);
-                    }}
-                  >
-                    <Text style={styles.dropdownItem}>{item.name}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            ))}
-          </View>
-        )}
-
         <View style={styles.card}>
           <View style={styles.discountHeader}>
             <Text style={styles.cardTitle}>Discount Percentage</Text>
@@ -275,7 +217,7 @@ const ManageCouponsScreen = () => {
               <View style={{ flex: 1 }}>
                 <Text style={styles.listTitle}>{c.code}</Text>
                 <Text style={styles.listSub}>
-                  {c.discount}% off · {c.service}
+                  {c.discount}% off
                 </Text>
               </View>
               <View style={c.isActive ? styles.activeBadge : styles.disabledBadge}>
@@ -304,10 +246,6 @@ const styles = StyleSheet.create({
   label: { color: '#FFF', marginTop: 20, marginBottom: 8 },
   inputRow: { backgroundColor: '#FFF', borderRadius: 12 },
   input: { padding: 14, color: '#000' },
-  dropdownValue: { color: '#000' },
-  dropdown: { backgroundColor: '#FFF', borderRadius: 12, padding: 12, marginTop: 6 },
-  dropdownTitle: { fontWeight: '700', marginTop: 10 },
-  dropdownItem: { paddingVertical: 8 },
   card: { backgroundColor: '#161616', borderRadius: 16, padding: 16, marginTop: 20 },
   cardTitle: { color: '#FFF', fontWeight: '600' },
   discountHeader: { flexDirection: 'row', justifyContent: 'space-between' },

@@ -49,8 +49,8 @@ const YourDetailsScreen = () => {
   };
 
   const submitBooking = async (couponCode?: string, discount?: number) => {
-    const token = await AsyncStorage.getItem('token');
-    setAuthToken(token || undefined);
+    // We can ensure token is ready or just rely on global state, but setting it here doesn't hurt for validity check if needed later, 
+    // but the actual call happens in BillSummary now.
 
     if (!name || !phone) {
       Alert.alert('Please enter name and phone');
@@ -67,35 +67,24 @@ const YourDetailsScreen = () => {
       coupon_code: couponCode || null,
     };
 
-    try {
-      const res = await client.post('employee/appointments/', payload);
+    const finalDiscount = discount || 0;
+    const finalTotal = Math.max(totalAmount - finalDiscount, 0);
 
-      const finalDiscount = discount || 0;
-      const finalTotal = Math.max(totalAmount - finalDiscount, 0);
-
-      navigation.navigate('BillSummary', {
-        services: selectedServices,
-        barberName,
-        bookingDate: getTodayDate(),
-        bookingTime: getCurrentTime(),
-        subtotal: totalAmount,
-        discount: finalDiscount,
-        totalPayable: finalTotal,
-        couponCode: couponCode || '',
-        customerName: name,
-        customerPhone: phone,
-        notes,
-        appointmentResponse: res.data,
-      });
-    } catch (e: any) {
-      console.log('BOOKING ERROR:', e?.response || e);
-      Alert.alert(
-        'Booking failed',
-        e?.response?.data?.detail ||
-        e?.response?.data?.message ||
-        'Server rejected booking'
-      );
-    }
+    // Navigate to BillSummary with the payload. API call will happen there.
+    navigation.navigate('BillSummary', {
+      services: selectedServices,
+      barberName,
+      bookingDate: getTodayDate(),
+      bookingTime: getCurrentTime(),
+      subtotal: totalAmount,
+      discount: finalDiscount,
+      totalPayable: finalTotal,
+      couponCode: couponCode || '',
+      customerName: name,
+      customerPhone: phone,
+      notes,
+      bookingPayload: payload,
+    });
   };
 
   // CONTINUE → without coupon
@@ -112,7 +101,7 @@ const YourDetailsScreen = () => {
 
     try {
       const res = await client.get(
-        `https://somer-drainable-armand.ngrok-free.dev/api/v1/promos/validate/?code=${coupon.trim()}`
+        `https://api.codingboss.in//api/v1/promos/validate/?code=${coupon.trim()}`
       );
 
       const discount = Number(res.data?.discount || 0);

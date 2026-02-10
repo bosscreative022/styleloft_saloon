@@ -12,7 +12,7 @@ import {
 import client from '../../../api/client';
 import { launchImageLibrary } from 'react-native-image-picker';
 
-const MEDIA_BASE_URL = 'https://somer-drainable-armand.ngrok-free.dev';
+const MEDIA_BASE_URL = 'https://api.codingboss.in/';
 
 /* ================= SCREEN ================= */
 
@@ -64,7 +64,7 @@ const KidsServicesScreen = () => {
 
       setServices(flat);
     } catch (e) {
-      console.log('LOAD KIDS SERVICES ERROR', e);
+
     }
   };
 
@@ -138,7 +138,7 @@ const KidsServicesScreen = () => {
       setImage(null);
       loadServices();
     } catch (e: any) {
-      console.log('SAVE ERROR', e?.response?.data || e);
+
     }
   };
 
@@ -149,7 +149,7 @@ const KidsServicesScreen = () => {
       await client.patch(`admin/services/${id}/soft-delete/`);
       loadServices();
     } catch (e) {
-      console.log('DELETE ERROR', e);
+
     }
   };
 

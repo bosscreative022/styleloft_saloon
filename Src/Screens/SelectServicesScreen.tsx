@@ -11,12 +11,22 @@ import { useRoute, useNavigation } from '@react-navigation/native';
 import client from '../../api/client';
 import ServiceCard from '../../Src/Screens/SelectServicesScreen/ServiceCard';
 
-const MEDIA_BASE_URL = 'https://somer-drainable-armand.ngrok-free.dev';
+const MEDIA_BASE_URL = 'https://api.codingboss.in';
 
 const getImageUrl = (image?: string) => {
   if (!image) return null;
   let clean = image.replace(/"/g, '').replace(/%22/g, '');
-  if (!clean.startsWith('/media')) clean = `/media${clean}`;
+
+  // Ensure we don't duplicate /media if it's already there
+  if (!clean.startsWith('/media')) {
+    // If it doesn't start with /media, prepend it.
+    // Also ensure proper slash handling
+    clean = clean.startsWith('/') ? `/media${clean}` : `/media/${clean}`;
+  }
+
+  // Ensure the final path starts with / to join with base url (which has no slash)
+  if (!clean.startsWith('/')) clean = `/${clean}`;
+
   return `${MEDIA_BASE_URL}${clean}`;
 };
 

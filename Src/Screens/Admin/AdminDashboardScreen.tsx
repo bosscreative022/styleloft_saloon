@@ -31,16 +31,16 @@ const AdminDashboardScreen = () => {
       const res = await client.get('admin/appointments/');
 
       // 🔍 FULL RESPONSE
-      console.log('ADMIN APPOINTMENTS FULL RESPONSE →', res);
+
 
       // 🔍 ONLY DATA
-      console.log('ADMIN APPOINTMENTS DATA →', res.data);
+
 
       const list = res.data || [];
 
       // 🔍 EACH APPOINTMENT (optional but useful)
       list.forEach((item: any, index: number) => {
-        console.log(`APPOINTMENT [${index}] →`, item);
+
       });
 
       const sorted = [...list].sort(
@@ -51,15 +51,24 @@ const AdminDashboardScreen = () => {
 
       setAppointments(sorted);
 
-      const revenue = list.reduce(
+      // Filter for today's revenue
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      const todayStr = `${yyyy}-${mm}-${dd}`;
+
+      const todayList = list.filter((a: any) => a.appointment_date === todayStr);
+
+      const revenue = todayList.reduce(
         (sum: number, a: any) => sum + Number(a.grand_total || 0),
         0
       );
 
       setTodayRevenue(`₹${revenue}`);
-      setTodayBookings(String(list.length));
+      setTodayBookings(String(todayList.length));
     } catch (e: any) {
-      console.log('ADMIN APPOINTMENTS ERROR →', e?.response || e);
+
       const msg = e?.response?.data?.detail || 'Unable to connect to server';
       setErrorMsg(msg);
     }

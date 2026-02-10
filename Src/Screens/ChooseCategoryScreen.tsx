@@ -35,7 +35,7 @@ const ChooseCategoryScreen = () => {
         if (token) setAuthToken(token);
 
         const res = await client.get('categories/root/');
-        console.log('CATEGORY RESPONSE:', res.data);
+
 
         if (Array.isArray(res.data)) {
           // merge backend labels into static images
@@ -46,7 +46,7 @@ const ChooseCategoryScreen = () => {
           setCategories(merged);
         }
       } catch (e: any) {
-        console.log('Category API failed, using static only');
+
       }
     };
     load();

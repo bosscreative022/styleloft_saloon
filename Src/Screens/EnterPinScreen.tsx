@@ -61,21 +61,21 @@ const EnterPinScreen = () => {
       try {
         if (role === 'admin') {
           const res = await adminLogin('admin@gmail.com', enteredPin);
-          console.log('ADMIN LOGIN RESPONSE:', res.data);
+
 
           await AsyncStorage.setItem('token', res.data.access);
           setAuthToken(res.data.access);
           navigation.replace('AdminDashboard');
         } else {
           const res = await employeeLogin(employee_code, enteredPin);
-          console.log('EMPLOYEE LOGIN RESPONSE:', res.data);
+
 
           await AsyncStorage.setItem('token', res.data.access);
           setAuthToken(res.data.access);
           navigation.replace('ChooseCategory', { barberName });
         }
       } catch (e: any) {
-        console.log('LOGIN ERROR:', e?.response || e);
+
         Alert.alert('Invalid PIN');
         setPin([]);
       } finally {
@@ -120,7 +120,7 @@ const EnterPinScreen = () => {
       <View style={styles.pinRow}>{renderPinBoxes()}</View>
 
       <View style={styles.keypad}>
-        {[1,2,3,4,5,6,7,8,9].map(n => (
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => (
           <TouchableOpacity
             key={n}
             style={styles.key}

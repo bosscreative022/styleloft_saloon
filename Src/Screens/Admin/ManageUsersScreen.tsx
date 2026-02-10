@@ -76,6 +76,16 @@ const ManageUsersScreen = () => {
       Alert.alert('Please fill all required fields');
       return;
     }
+    const exists = users.some(
+      (u: any) =>
+        (u.employee_code && String(u.employee_code) === String(employeeCode)) ||
+        (u.employeeCode && String(u.employeeCode) === String(employeeCode)),
+    );
+
+    if (exists) {
+      Alert.alert('Error', 'Employee already present');
+      return;
+    }
 
     const payload = {
       employee_code: employeeCode,

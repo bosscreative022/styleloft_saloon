@@ -1,4 +1,4 @@
-package com.styleease
+package com.styleloft
 
 import android.app.Application
 import com.facebook.react.PackageList

@@ -12,7 +12,7 @@ import {
 import client from '../../../api/client';
 import { launchImageLibrary } from 'react-native-image-picker';
 
-const MEDIA_BASE_URL = 'https://somer-drainable-armand.ngrok-free.dev';
+const MEDIA_BASE_URL = 'https://api.codingboss.in/';
 
 /* ================= SCREEN ================= */
 
